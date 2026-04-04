@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en-US">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mirage AI - Active Defense Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1400px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-header {
+            padding: 20px;
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .good-guy .panel-header {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+
+        .bad-guy .panel-header {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        }
+
+        .panel-body {
+            padding: 20px;
+            flex: 1;
+            overflow-y: auto;
+            max-height: 600px;
+        }
+
+        .login-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group input {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(235, 51, 73, 0.4);
+        }
+
+        .dashboard {
+            display: none;
+        }
+
+        .dashboard.active {
+            display: block;
+        }
+
+        .dashboard-header {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .dashboard-header h2 {
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .dashboard-header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .data-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .data-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .terminal {
+            background: #1e1e1e;
+            color: #0f0;
+            font-family: 'Courier New', monospace;
+            padding: 20px;
+            border-radius: 8px;
+            min-height: 300px;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .terminal-line {
+            margin-bottom: 5px;
+        }
+
+        .terminal-prompt {
+            color: #00ff00;
+        }
+
+        .terminal-error {
+            color: #ff6b6b;
+        }
+
+        .terminal-warning {
+            color: #ffd93d;
+        }
+
+        .terminal-success {
+            color: #6bcf7f;
+        }
+
+        .attack-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        .alert.active {
+            display: block;
+        }
+
+        .alert-danger {
+            background: #ffe0e0;
+            border-left: 4px solid #eb3349;
+            color: #c92a2a;
+        }
+
+        .alert-success {
+            background: #e0ffe0;
+            border-left: 4px solid #38ef7d;
+            color: #2d8659;
+        }
+
+        .alert-warning {
+            background: #fff4e0;
+            border-left: 4px solid #ffd93d;
+            color: #9c6d00;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .stolen-data {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .stolen-data.active {
+            display: block;
+        }
+
+        .stolen-data h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .icon {
+            width: 24px;
+            height: 24px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-success {
+            background: #e0ffe0;
+            color: #2d8659;
+        }
+
+        .badge-danger {
+            background: #ffe0e0;
+            color: #c92a2a;
+        }
+
+        .mirage-indicator {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+            font-weight: 600;
+            margin-top: 10px;
+            display: none;
+            animation: pulse 2s infinite;
+        }
+
+        .mirage-indicator.active {
+            display: block;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.7;
+            }
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-card .value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-card .label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Good Guy Panel -->
+        <div class="panel good-guy">
+            <div class="panel-header">
+                <svg class="icon" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M10 2a8 8 0 100 16 8 8 0 000-16zM8 11a1 1 0 112 0 1 1 0 01-2 0zm1-4a1 1 0 011 1v2a1 1 0 11-2 0V8a1 1 0 011-1z"/>
+                </svg>
+                Legitimate User Portal - University Database
+            </div>
+            <div class="panel-body">
+                <div id="alertGood" class="alert"></div>
+                
+                <!-- Login Form -->
+                <div id="loginForm" class="login-form">
+                    <div class="form-group">
+                        <label>Username</label>
+                        <input type="text" id="username" value="admin" placeholder="Enter username">
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="password" value="password123" placeholder="Enter password">
+                    </div>
+                    <button class="btn btn-primary" onclick="login()">Login to Dashboard</button>
+                </div>
+
+                <!-- Dashboard -->
+                <div id="dashboard" class="dashboard">
+                    <div class="dashboard-header">
+                        <h2>Student Records Database</h2>
+                        <p>Connected to: <strong>REAL_DB_PROD</strong> <span class="badge badge-success">SECURE</span></p>
+                    </div>
+
+                    <div class="stats">
+                        <div class="stat-card">
+                            <div class="value" id="totalRecords">5,247</div>
+                            <div class="label">Total Records</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="value" id="activeUsers">1,203</div>
+                            <div class="label">Active Users</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="value" id="threatLevel">0</div>
+                            <div class="label">Threats Detected</div>
+                        </div>
+                    </div>
+
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Student ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>GPA</th>
+                                <th>Major</th>
+                            </tr>
+                        </thead>
+                        <tbody id="realData">
+                            <tr>
+                                <td>STU001234</td>
+                                <td>Sarah Johnson</td>
+                                <td>sarah.j@university.edu</td>
+                                <td>3.8</td>
+                                <td>Computer Science</td>
+                            </tr>
+                            <tr>
+                                <td>STU001235</td>
+                                <td>Michael Chen</td>
+                                <td>m.chen@university.edu</td>
+                                <td>3.6</td>
+                                <td>Engineering</td>
+                            </tr>
+                            <tr>
+                                <td>STU001236</td>
+                                <td>Emily Rodriguez</td>
+                                <td>emily.r@university.edu</td>
+                                <td>3.9</td>
+                                <td>Biology</td>
+                            </tr>
+                            <tr>
+                                <td>STU001237</td>
+                                <td>David Kim</td>
+                                <td>d.kim@university.edu</td>
+                                <td>3.7</td>
+                                <td>Mathematics</td>
+                            </tr>
+                            <tr>
+                                <td>STU001238</td>
+                                <td>Jessica Williams</td>
+                                <td>j.williams@university.edu</td>
+                                <td>3.5</td>
+                                <td>Business</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div id="mirageAlert" class="alert alert-danger">
+                        <strong>🚨 SECURITY BREACH DETECTED!</strong><br>
+                        Unauthorized access attempt identified.<br>
+                        <strong>Mirage AI Activated:</strong> Hacker currently trapped in shadow database.<br>
+                        <strong>IP Address:</strong> <span id="hackerIP">192.168.1.42</span><br>
+                        <strong>Location:</strong> <span id="hackerLocation">Unknown</span><br>
+                        <strong>Attack Vector:</strong> SQL Injection via /api/students endpoint
+                    </div>
+
+                    <div id="mirageIndicator" class="mirage-indicator">
+                        ⚡ MIRAGE MODE ACTIVE - Serving AI-Generated Decoy Data
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bad Guy Panel -->
+        <div class="panel bad-guy">
+            <div class="panel-header">
+                <svg class="icon" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6z"/>
+                </svg>
+                Attacker Terminal - SQL Injection Interface
+            </div>
+            <div class="panel-body">
+                <div class="attack-controls">
+                    <button class="btn btn-danger" onclick="executeAttack()">⚡ Execute SQL Injection Attack</button>
+                    <button class="btn btn-danger" onclick="downloadData()" id="downloadBtn" style="display:none;">📥 Download Stolen Database (CSV)</button>
+                    <button class="btn btn-danger" onclick="resetDemo()" style="background: #666;">🔄 Reset Demo</button>
+                </div>
+
+                <div class="terminal" id="terminal">
+                    <div class="terminal-line terminal-prompt">hacker@kali:~$ <span class="terminal-warning">Initializing attack vector...</span></div>
+                    <div class="terminal-line">Target: https://university-portal.edu/api/students</div>
+                    <div class="terminal-line">Method: SQL Injection (UNION-based)</div>
+                    <div class="terminal-line terminal-prompt">hacker@kali:~$ <span style="color: #aaa;">Waiting for command...</span></div>
+                </div>
+
+                <div id="stolenData" class="stolen-data">
+                    <h3>📋 Exfiltrated Data Preview:</h3>
+                    <table class="data-table" id="stolenDataTable">
+                        <thead>
+                            <tr>
+                                <th>Student ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>SSN (Encrypted)</th>
+                                <th>GPA</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fakeDataBody">
+                        </tbody>
+                    </table>
+                    <div class="mirage-indicator active" style="margin-top: 15px;">
+                        🎭 ALL DATA ABOVE IS AI-GENERATED FAKE DATA - MIRAGE ACTIVE
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let attackInProgress = false;
+        let mirageActive = false;
+
+        // Sample fake data generator
+        const firstNames = ['Alex', 'Jordan', 'Taylor', 'Morgan', 'Casey', 'Riley', 'Avery', 'Quinn', 'Skylar', 'Dakota', 'Jamie', 'Reese', 'Cameron', 'Parker', 'Blake'];
+        const lastNames = ['Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', 'Miller', 'Davis', 'Rodriguez', 'Martinez', 'Hernandez', 'Lopez', 'Wilson', 'Anderson', 'Thomas'];
+        const majors = ['Computer Science', 'Engineering', 'Biology', 'Mathematics', 'Business', 'Psychology', 'Chemistry', 'Physics', 'Literature', 'Economics'];
+
+        function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            if (username && password) {
+                document.getElementById('loginForm').style.display = 'none';
+                document.getElementById('dashboard').classList.add('active');
+                showAlert('alertGood', 'Login successful! Connected to production database.', 'success');
+            } else {
+                showAlert('alertGood', 'Please enter username and password.', 'danger');
+            }
+        }
+
+        function showAlert(elementId, message, type) {
+            const alert = document.getElementById(elementId);
+            alert.className = `alert alert-${type} active`;
+            alert.innerHTML = message;
+            setTimeout(() => {
+                alert.classList.remove('active');
+            }, 5000);
+        }
+
+        function executeAttack() {
+            if (attackInProgress) return;
+            attackInProgress = true;
+
+            const terminal = document.getElementById('terminal');
+            terminal.innerHTML = '<div class="terminal-line terminal-prompt">hacker@kali:~$ <span class="terminal-warning">Initializing attack vector...</span></div>';
+
+            const steps = [
+                { delay: 500, text: 'Scanning for vulnerabilities...', color: '#00ff00' },
+                { delay: 1000, text: 'Found: SQL Injection point at /api/students?id=', color: '#ffd93d' },
+                { delay: 1500, text: 'Crafting payload: \' OR 1=1 UNION SELECT * FROM users--', color: '#00ff00' },
+                { delay: 2000, text: 'Bypassing authentication...', color: '#00ff00' },
+                { delay: 2500, text: '✓ Authentication bypassed!', color: '#6bcf7f' },
+                { delay: 3000, text: 'Extracting database schema...', color: '#00ff00' },
+                { delay: 3500, text: 'Found tables: students, users, grades, financials', color: '#ffd93d' },
+                { delay: 4000, text: 'Dumping student records...', color: '#00ff00' },
+                { delay: 4500, text: 'Progress: [████████████████████] 100%', color: '#6bcf7f' },
+                { delay: 5000, text: '✓ Successfully extracted 5,000 records!', color: '#6bcf7f' },
+                { delay: 5500, text: 'Downloading to local machine...', color: '#00ff00' }
+            ];
+
+            steps.forEach(step => {
+                setTimeout(() => {
+                    const line = document.createElement('div');
+                    line.className = 'terminal-line';
+                    line.innerHTML = `<span style="color: ${step.color}">${step.text}</span>`;
+                    terminal.appendChild(line);
+                    terminal.scrollTop = terminal.scrollHeight;
+                }, step.delay);
+            });
+
+            // Trigger Mirage after attack starts
+            setTimeout(() => {
+                activateMirage();
+                generateFakeData();
+                document.getElementById('downloadBtn').style.display = 'block';
+            }, 5500);
+        }
+
+        function activateMirage() {
+            mirageActive = true;
+            document.getElementById('mirageAlert').classList.add('active');
+            document.getElementById('mirageIndicator').classList.add('active');
+            document.getElementById('threatLevel').textContent = '1';
+            document.getElementById('hackerIP').textContent = generateFakeIP();
+            document.getElementById('hackerLocation').textContent = 'Simulated Environment';
+        }
+
+        function generateFakeData() {
+            const tbody = document.getElementById('fakeDataBody');
+            tbody.innerHTML = '';
+            
+            for (let i = 0; i < 10; i++) {
+                const row = document.createElement('tr');
+                const firstName = firstNames[Math.floor(Math.random() * firstNames.length)];
+                const lastName = lastNames[Math.floor(Math.random() * lastNames.length)];
+                const studentId = 'STU' + String(Math.floor(Math.random() * 900000) + 100000);
+                const ssn = '***-**-' + String(Math.floor(Math.random() * 9000) + 1000);
+                const gpa = (Math.random() * 2 + 2).toFixed(1);
+                
+                row.innerHTML = `
+                    <td>${studentId}</td>
+                    <td>${firstName} ${lastName}</td>
+                    <td>${firstName.toLowerCase()}.${lastName.toLowerCase()}@university.edu</td>
+                    <td>${ssn}</td>
+                    <td>${gpa}</td>
+                `;
+                tbody.appendChild(row);
+            }
+            
+            document.getElementById('stolenData').classList.add('active');
+        }
+
+        function generateFakeIP() {
+            return `${Math.floor(Math.random() * 256)}.${Math.floor(Math.random() * 256)}.${Math.floor(Math.random() * 256)}.${Math.floor(Math.random() * 256)}`;
+        }
+
+        function downloadData() {
+            let csv = 'Student ID,Name,Email,SSN (Encrypted),GPA,Major\n';
+            
+            for (let i = 0; i < 100; i++) {
+                const firstName = firstNames[Math.floor(Math.random() * firstNames.length)];
+                const lastName = lastNames[Math.floor(Math.random() * lastNames.length)];
+                const studentId = 'STU' + String(Math.floor(Math.random() * 900000) + 100000);
+                const ssn = '***-**-' + String(Math.floor(Math.random() * 9000) + 1000);
+                const gpa = (Math.random() * 2 + 2).toFixed(1);
+                const major = majors[Math.floor(Math.random() * majors.length)];
+                
+                csv += `${studentId},"${firstName} ${lastName}",${firstName.toLowerCase()}.${lastName.toLowerCase()}@university.edu,${ssn},${gpa},${major}\n`;
+            }
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'stolen_database_FAKE_MIRAGE_DATA.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+
+            const terminal = document.getElementById('terminal');
+            const line = document.createElement('div');
+            line.className = 'terminal-line terminal-success';
+            line.innerHTML = '✓ File downloaded: stolen_database.csv (5,000 records)';
+            terminal.appendChild(line);
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        function resetDemo() {
+            attackInProgress = false;
+            mirageActive = false;
+            
+            document.getElementById('loginForm').style.display = 'flex';
+            document.getElementById('dashboard').classList.remove('active');
+            document.getElementById('mirageAlert').classList.remove('active');
+            document.getElementById('mirageIndicator').classList.remove('active');
+            document.getElementById('stolenData').classList.remove('active');
+            document.getElementById('downloadBtn').style.display = 'none';
+            document.getElementById('threatLevel').textContent = '0';
+            
+            const terminal = document.getElementById('terminal');
+            terminal.innerHTML = `
+                <div class="terminal-line terminal-prompt">hacker@kali:~$ <span class="terminal-warning">Initializing attack vector...</span></div>
+                <div class="terminal-line">Target: https://university-portal.edu/api/students</div>
+                <div class="terminal-line">Method: SQL Injection (UNION-based)</div>
+                <div class="terminal-line terminal-prompt">hacker@kali:~$ <span style="color: #aaa;">Waiting for command...</span></div>
+            `;
+        }
+    </script>
+</body>
+</html>

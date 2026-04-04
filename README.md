@@ -163,3 +163,7 @@ MirageAIVaibhav/
 - **Automation:** n8n workflows
 - **Infrastructure:** Docker Compose
 - **Auth:** JWT (jsonwebtoken + bcryptjs)
+
+
+
+HackathonMirageAiPrototypeDataFlow.html explains the flow of data and creation of data using GenAi.
