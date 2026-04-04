@@ -1,0 +1,149 @@
+{
+  "name": "Mirage AI — Attack Detection & Response",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "mirage-attack",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "mirage-attack-webhook"
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            { "name": "event", "value": "={{ $json.body.event }}" },
+            { "name": "ip", "value": "={{ $json.body.ip }}" },
+            { "name": "attackType", "value": "={{ $json.body.attackType }}" },
+            { "name": "owaspId", "value": "={{ $json.body.owaspId }}" },
+            { "name": "path", "value": "={{ $json.body.path }}" },
+            { "name": "timestamp", "value": "={{ $json.body.timestamp }}" },
+            { "name": "threatScore", "value": "={{ $json.body.threatScore }}" },
+            { "name": "alertId", "value": "={{ $now.toISO() }}-{{ Math.random().toString(36).substr(2,9) }}" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "extract-attack-data",
+      "name": "Extract Attack Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.threatScore }}",
+              "rightValue": 70,
+              "operator": { "type": "number", "operation": "gte" }
+            }
+          ]
+        }
+      },
+      "id": "check-severity",
+      "name": "High Severity?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Simulate IP geolocation (In production, use a real IP geo API)\nconst ip = $input.first().json.ip;\nconst mockLocations = [\n  { country: 'Russia', city: 'Moscow', isp: 'Rostelecom', threat: 'HIGH' },\n  { country: 'China', city: 'Beijing', isp: 'China Telecom', threat: 'CRITICAL' },\n  { country: 'Iran', city: 'Tehran', isp: 'TCI', threat: 'HIGH' },\n  { country: 'North Korea', city: 'Pyongyang', isp: 'Star Joint Venture', threat: 'CRITICAL' },\n  { country: 'Romania', city: 'Bucharest', isp: 'RCS&RDS', threat: 'MEDIUM' },\n];\nconst loc = mockLocations[Math.floor(Math.random() * mockLocations.length)];\nreturn [{ json: { ...$input.first().json, geo: loc } }];"
+      },
+      "id": "ip-geo-lookup",
+      "name": "IP Geo Lookup",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 200]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Build Slack alert message\nconst data = $input.first().json;\nconst emoji = data.threatScore >= 80 ? '🔴' : data.threatScore >= 50 ? '🟡' : '🟢';\nreturn [{\n  json: {\n    text: `${emoji} *MIRAGE AI ALERT* — Attack Detected`,\n    blocks: [\n      {\n        type: 'section',\n        text: {\n          type: 'mrkdwn',\n          text: `*${emoji} MIRAGE AI — Attacker Trapped*\\n*Attack:* ${data.attackType}\\n*OWASP:* ${data.owaspId}\\n*IP:* \\`${data.ip}\\`\\n*Score:* ${data.threatScore}/100\\n*Time:* ${data.timestamp}\\n*Geo:* ${data.geo?.city}, ${data.geo?.country} (${data.geo?.isp})\\n\\n_Mirage environment deployed — attacker is now seeing fake data_`\n        }\n      }\n    ]\n  }\n}];"
+      },
+      "id": "build-slack-alert",
+      "name": "Build Slack Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1120, 200]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Simulate sending Slack alert (replace webhookUrl with real Slack webhook)\nconst data = $input.first().json;\nconsole.log('=== SLACK ALERT WOULD BE SENT ===');\nconsole.log(JSON.stringify(data, null, 2));\n// In production: POST to https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK\nreturn [{ json: { ...data, slackAlertSent: true, alertTime: new Date().toISOString() } }];"
+      },
+      "id": "send-slack-simulation",
+      "name": "Send Slack (Simulated)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1340, 200]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Log attacker journey to a structured format\nconst data = $input.first().json;\nconst journey = {\n  sessionId: `MIRAGE-${Date.now()}`,\n  attackerIp: data.ip,\n  geo: data.geo,\n  attackType: data.attackType,\n  owaspCategory: data.owaspId,\n  threatScore: data.threatScore,\n  path: data.path,\n  timestamp: data.timestamp,\n  mirageDeployed: true,\n  dataFabricated: true,\n  attackerTrapped: true,\n  estimatedDataExfiltrated: `${(Math.random() * 5 + 0.5).toFixed(1)} MB (FAKE)`,\n  verdict: 'CONTAINED — Attacker studying fictional environment'\n};\nconsole.log('=== ATTACKER JOURNEY LOGGED ===');\nconsole.log(JSON.stringify(journey, null, 2));\nreturn [{ json: journey }];"
+      },
+      "id": "log-attacker-journey",
+      "name": "Log Attacker Journey",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 400]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: true, message: 'Attack logged and mirage deployed', alertId: $('extract-attack-data').first().json.alertId, timestamp: new Date().toISOString() }) }}"
+      },
+      "id": "respond-to-backend",
+      "name": "Respond to Backend",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1560, 300]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [[{ "node": "Extract Attack Data", "type": "main", "index": 0 }]]
+    },
+    "Extract Attack Data": {
+      "main": [[{ "node": "High Severity?", "type": "main", "index": 0 }]]
+    },
+    "High Severity?": {
+      "main": [
+        [{ "node": "IP Geo Lookup", "type": "main", "index": 0 }],
+        [{ "node": "Log Attacker Journey", "type": "main", "index": 0 }]
+      ]
+    },
+    "IP Geo Lookup": {
+      "main": [[{ "node": "Build Slack Alert", "type": "main", "index": 0 }]]
+    },
+    "Build Slack Alert": {
+      "main": [[{ "node": "Send Slack (Simulated)", "type": "main", "index": 0 }]]
+    },
+    "Send Slack (Simulated)": {
+      "main": [[{ "node": "Respond to Backend", "type": "main", "index": 0 }]]
+    },
+    "Log Attacker Journey": {
+      "main": [[{ "node": "Respond to Backend", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "tags": [{ "name": "mirage-ai", "createdAt": "2024-01-01" }],
+  "meta": {
+    "instanceId": "mirage-ai-instance",
+    "templateCredsSetupCompleted": true
+  }
+}
