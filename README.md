@@ -167,3 +167,50 @@ MirageAIVaibhav/
 
 
 HackathonMirageAiPrototypeDataFlow.html explains the flow of data and creation of data using GenAi.
+
+---
+
+## 🌐 Production Deployment
+
+### 1. MongoDB Atlas
+1. Create a free cluster at [mongodb.com/atlas](https://www.mongodb.com/atlas)
+2. Add a database user and whitelist `0.0.0.0/0` (or Render's IPs)
+3. Copy the connection string — it looks like:
+   `mongodb+srv://<user>:<password>@cluster0.xxxxx.mongodb.net/mirage-ai?retryWrites=true&w=majority`
+
+### 2. Backend → Render
+1. Push this repo to GitHub
+2. Go to [render.com](https://render.com) → New → Web Service → connect your repo
+3. Set root directory to `backend`
+4. Build command: `npm install`
+5. Start command: `npm start`
+6. Add these environment variables in Render dashboard:
+   | Key | Value |
+   |-----|-------|
+   | `NODE_ENV` | `production` |
+   | `MONGODB_URI` | your Atlas connection string |
+   | `JWT_SECRET` | a strong random string (32+ chars) |
+   | `FRONTEND_URL` | your Vercel app URL (added after step 3) |
+   | `OPENAI_API_KEY` | your OpenAI key (optional) |
+   | `N8N_WEBHOOK_URL` | your n8n webhook URL (optional) |
+
+7. Deploy — note your Render service URL (e.g. `https://mirage-ai-backend.onrender.com`)
+
+### 3. Frontend → Vercel
+1. Go to [vercel.com](https://vercel.com) → New Project → import your repo
+2. Set root directory to `frontend`
+3. Framework preset: **Vite**
+4. Add environment variable:
+   | Key | Value |
+   |-----|-------|
+   | `VITE_API_URL` | `https://mirage-ai-backend.onrender.com/api` |
+5. Deploy — note your Vercel URL
+
+6. Go back to Render and update `FRONTEND_URL` to your Vercel URL, then redeploy.
+
+### Default Admin Credentials
+On first boot the server auto-creates:
+- Username: `admin`
+- Password: `mirage2024`
+
+**Change this password immediately after first login.**
