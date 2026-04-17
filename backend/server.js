@@ -17,8 +17,10 @@ const PORT = process.env.PORT || 5000;
 // ── CORS ─────────────────────────────────────────────
 const allowedOrigins = process.env.FRONTEND_URL
   ? process.env.FRONTEND_URL.split(',').map((o) => o.trim())
-  : ['http://localhost:5173'];
+  : ['http://localhost:5173', 'https://mirage-ai-navy.vercel.app'];
 
+
+  
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
